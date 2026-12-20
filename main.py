@@ -29,6 +29,7 @@ directory = Path(__file__).parent
 items = []
 y = 40
 selectedItem = None
+previewItem = None
 
 #sets up file display
 for item in directory.iterdir():
@@ -48,6 +49,13 @@ while running:
             for item, text, rect in items:
                 if rect.collidepoint(event.pos):
                     selectedItem = item
+                    #displays the image
+                    if item.suffix.lower() == ".png":
+                        img = Image.open(item).convert("RGB")
+                        img.thumbnail((300, 300))
+                        previewItem = pygame.image.fromstring(img.tobytes(), img.size, img.mode)
+                    else:
+                        previewItem = None
                     print(f"Clicked: {item.name}")
 
     screen.fill((30, 30, 30))
@@ -55,7 +63,10 @@ while running:
         if item == selectedItem:
             pygame.draw.rect(screen, (70, 110, 180), rect.inflate(16, 8), border_radius = 5)
         screen.blit(text, rect)
+    if previewItem is not None:
+        screen.blit(previewItem, (450, 50))
     pygame.display.flip()
+
 
 pygame.quit()
 
