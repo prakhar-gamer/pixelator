@@ -1,5 +1,6 @@
 from pathlib import Path
 from PIL import Image
+import pygame
 
 #check if the file already exists before exporting it
 def pixelateFilter(inputFilePath, outputFilePath, pixel_size):
@@ -16,20 +17,55 @@ def pixelateFilter(inputFilePath, outputFilePath, pixel_size):
     print(f"Save to {outputPath.resolve()}")
 
 
+#Launch up the pygame window
+pygame.init()
+WIDTH, HIEGHT = 800, 650
+screen = pygame.display.set_mode((WIDTH, HIEGHT))
+font = pygame.font.SysFont("Helvetica", 32)
+sample = font.render("hello world, this is a very awesome app", True, (220, 220, 220))
+pygame.display.set_caption("pixelator")
+
 directory = Path(__file__).parent
 items = []
+y = 40
 
 for item in directory.iterdir():
-    print(item)
-    items.append(item)
+    text = font.render(item.name, True, (220, 220, 220))
+    items.append((text, y))
+    y += 40
 
-print("what item do u want to pixelated (type the number)")
-answer = int(input("Number: "))
-file = items[max(0, min(answer, len(items) - 1))]
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
 
-outputPath = file.parent / f"{file.stem}_pixel.png"
-print(file)
+    screen.fill((30, 30, 30))
+    for text, yd in items:
+        screen.blit(text, (40, yd))
+    pygame.display.flip()
 
-pixelateFilter(file, outputPath, 4)
+pygame.quit()
 
-print("done")
+
+
+
+#cli setup rn
+
+# items = []
+0
+
+# 
+#     print(item)
+#     items.append(item)
+
+# print("what item do u want to pixelated (type the number)")
+# answer = int(input("Number: "))
+# file = items[max(0, min(answer, len(items) - 1))]
+
+# outputPath = file.parent / f"{file.stem}_pixel.png"
+# print(file)
+
+# pixelateFilter(file, outputPath, 4)
+
+# print("done")
