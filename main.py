@@ -28,10 +28,13 @@ pygame.display.set_caption("pixelator")
 directory = Path(__file__).parent
 items = []
 y = 40
+selectedItem = None
 
+#sets up file display
 for item in directory.iterdir():
     text = font.render(item.name, True, (220, 220, 220))
-    items.append((text, y))
+    rect = text.get_rect(topleft=(40, y))
+    items.append((item, text, rect))
     y += 40
 
 running = True
@@ -40,9 +43,18 @@ while running:
         if event.type == pygame.QUIT:
             running = False
 
+        #click detection of the file
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            for item, text, rect in items:
+                if rect.collidepoint(event.pos):
+                    selectedItem = item
+                    print(f"Clicked: {item.name}")
+
     screen.fill((30, 30, 30))
-    for text, yd in items:
-        screen.blit(text, (40, yd))
+    for item, text, rect in items:
+        if item == selectedItem:
+            pygame.draw.rect(screen, (70, 110, 180), rect.inflate(16, 8), border_radius = 5)
+        screen.blit(text, rect)
     pygame.display.flip()
 
 pygame.quit()
