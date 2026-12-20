@@ -31,6 +31,12 @@ y = 40
 selectedItem = None
 previewItem = None
 
+#pixel slider settings
+sliderRect = pygame.Rect(380, 400, 360, 10)
+minPx, maxPx = 1, 64
+pixelSize = 4
+draggable = False
+
 #sets up file display
 for item in directory.iterdir():
     text = font.render(item.name, True, (220, 220, 220))
@@ -48,6 +54,13 @@ while running:
         if event.type == pygame.QUIT:
             running = False
 
+        if event.type == pygame.MOUSEBUTTONDOWN and previewItem is not None:
+            if sliderRect.inflate(0, 24).collidepoint(event.pos):
+                draggable = True
+
+        if event.type == pygame.MOUSEBUTTONUP:
+            draggable = False
+        
         #click detection of the file
         if event.type == pygame.MOUSEBUTTONDOWN and listArea.collidepoint(event.pos):
             for item, text, rect in items:
@@ -69,7 +82,10 @@ while running:
             maxScroll = max(0, (len(items) * 40) - listArea.height + 20)
             scrollY = max(-maxScroll, min(0, scrollY))
 
-
+    if draggable:
+        mouseX = pygame.mouse.get_pos()[0]
+        ratio = (max(sliderRect.left, min(mouseX, sliderRect.right)) - sliderRect.left) / sliderRect.width
+        pixelSize = int(minPx + ratio * (maxPx - minPx))
     screen.fill((30, 30, 30))
 
     pygame.draw.rect(screen, (60, 60, 65), listArea, width=2, border_radius=6)
@@ -83,6 +99,14 @@ while running:
     screen.set_clip(None)
     if previewItem is not None:
         screen.blit(previewItem, (40, listArea.bottom + 20))
+
+        #renders the slider
+        pygame.draw.rect(screen, (90, 90, 100), sliderRect, border_radius= 5)
+        knobX = sliderRect.left + int(((pixelSize - minPx) / (maxPx-minPx)) * sliderRect.width)
+        pygame.draw.circle(screen, (255, 255, 255), (knobX, sliderRect.centery), 12)
+        label = font.render(f"pixel size: {pixelSize}", True, (220, 220, 220))
+        screen.blit(label, (sliderRect.left, sliderRect.top - 45))
+
     
     pygame.display.flip()
 
