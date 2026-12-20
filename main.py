@@ -38,6 +38,10 @@ for item in directory.iterdir():
     items.append((item, text, rect))
     y += 40
 
+listArea = pygame.Rect(20, 20, WIDTH - 4, 260)
+scrollY = 0
+
+
 running = True
 while running:
     for event in pygame.event.get():
@@ -45,26 +49,41 @@ while running:
             running = False
 
         #click detection of the file
-        if event.type == pygame.MOUSEBUTTONDOWN:
+        if event.type == pygame.MOUSEBUTTONDOWN and listArea.collidepoint(event.pos):
             for item, text, rect in items:
-                if rect.collidepoint(event.pos):
+                if rect.move(0, scrollY).collidepoint(event.pos):
                     selectedItem = item
                     #displays the image
                     if item.suffix.lower() == ".png":
                         img = Image.open(item).convert("RGB")
-                        img.thumbnail((300, 300))
+                        img.thumbnail((300, 250))
                         previewItem = pygame.image.fromstring(img.tobytes(), img.size, img.mode)
                     else:
                         previewItem = None
                     print(f"Clicked: {item.name}")
 
+        #scroll wheel
+        if event.type == pygame.MOUSEWHEEL:
+            scrollY += event.y * 25
+
+            maxScroll = max(0, (len(items) * 40) - listArea.height + 20)
+            scrollY = max(-maxScroll, min(0, scrollY))
+
+
     screen.fill((30, 30, 30))
+
+    pygame.draw.rect(screen, (60, 60, 65), listArea, width=2, border_radius=6)
+
+    screen.set_clip(listArea)
     for item, text, rect in items:
+        shiftedRect = rect.move(0, scrollY)
         if item == selectedItem:
-            pygame.draw.rect(screen, (70, 110, 180), rect.inflate(16, 8), border_radius = 5)
-        screen.blit(text, rect)
+            pygame.draw.rect(screen, (70, 110, 180), shiftedRect.inflate(16, 8), border_radius = 5)
+        screen.blit(text, shiftedRect)
+    screen.set_clip(None)
     if previewItem is not None:
-        screen.blit(previewItem, (450, 50))
+        screen.blit(previewItem, (40, listArea.bottom + 20))
+    
     pygame.display.flip()
 
 
