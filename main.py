@@ -2,8 +2,19 @@ from pathlib import Path
 from PIL import Image
 import pygame
 
+
+#live pixel preview
+def makePixelPreview(pilImg, pixelSize):
+    smallW = max(1, pilImg.width // pixelSize)
+    smallH = max(1, pilImg.height // pixelSize)
+    smallImg = pilImg.resize((smallW, smallH), resample = Image.Resampling.BILINEAR)
+    pixelated = smallImg.resize(pilImg.size, resample=Image.Resampling.NEAREST)
+
+    return pygame.image.fromstring(pixelated.tobytes(), pixelated.size, pixelated.mode)
+
+
 #check if the file already exists before exporting it
-def pixelateFilter(inputFilePath, outputFilePath, pixel_size):
+def pixelateExportFilter(inputFilePath, outputFilePath, pixel_size):
     img = Image.open(inputFilePath)
 
     smallW = max(1, img.width // pixel_size)
@@ -14,16 +25,17 @@ def pixelateFilter(inputFilePath, outputFilePath, pixel_size):
     pixelated = smallImg.resize(img. size, resample=Image.Resampling.NEAREST)
 
     pixelated.save(outputFilePath)
-    print(f"Save to {outputPath.resolve()}")
+    print(f"Save to {outputFilePath.resolve()}")
 
 
 #Launch up the pygame window
 pygame.init()
 WIDTH, HIEGHT = 800, 650
 screen = pygame.display.set_mode((WIDTH, HIEGHT))
-font = pygame.font.SysFont("Helvetica", 32)
+font = pygame.font.SysFont("Helvetica", 28)
 sample = font.render("hello world, this is a very awesome app", True, (220, 220, 220))
 pygame.display.set_caption("pixelator")
+
 
 directory = Path(__file__).parent
 items = []
@@ -32,10 +44,17 @@ selectedItem = None
 previewItem = None
 
 #pixel slider settings
-sliderRect = pygame.Rect(380, 400, 360, 10)
 minPx, maxPx = 1, 64
 pixelSize = 4
 draggable = False
+
+#pixelPreview
+baseImg = None
+pixelPreview = None
+
+sliderRect = pygame.Rect(40, 590, 288, 8)
+exportBtn = pygame.Rect(0, 0, 160, 44)
+exportBtn.bottomright = (WIDTH - 20, HIEGHT - 20)
 
 #sets up file display
 for item in directory.iterdir():
@@ -68,11 +87,15 @@ while running:
                     selectedItem = item
                     #displays the image
                     if item.suffix.lower() == ".png":
-                        img = Image.open(item).convert("RGB")
-                        img.thumbnail((300, 250))
-                        previewItem = pygame.image.fromstring(img.tobytes(), img.size, img.mode)
+                        baseImg = Image.open(item).convert("RGB")
+                        baseImg.thumbnail((300, 250))
+                        previewItem = pygame.image.fromstring(baseImg.tobytes(), baseImg.size, baseImg.mode)
+                        pixelPreview = makePixelPreview(baseImg, pixelSize)
                     else:
                         previewItem = None
+                        baseImg = None
+                        pixelPreview = None
+
                     print(f"Clicked: {item.name}")
 
         #scroll wheel
@@ -85,7 +108,13 @@ while running:
     if draggable:
         mouseX = pygame.mouse.get_pos()[0]
         ratio = (max(sliderRect.left, min(mouseX, sliderRect.right)) - sliderRect.left) / sliderRect.width
-        pixelSize = int(minPx + ratio * (maxPx - minPx))
+        newSize = int(minPx + ratio * (maxPx - minPx))
+        if newSize != pixelSize:
+            pixelSize = newSize
+            if baseImg is not None:
+                pixelPreview = makePixelPreview(baseImg, pixelSize)
+
+    
     screen.fill((30, 30, 30))
 
     pygame.draw.rect(screen, (60, 60, 65), listArea, width=2, border_radius=6)
@@ -99,11 +128,12 @@ while running:
     screen.set_clip(None)
     if previewItem is not None:
         screen.blit(previewItem, (40, listArea.bottom + 20))
+        screen.blit(pixelPreview, (380, listArea.bottom + 20))
 
         #renders the slider
-        pygame.draw.rect(screen, (90, 90, 100), sliderRect, border_radius= 5)
+        pygame.draw.rect(screen, (90, 90, 100), sliderRect, border_radius= 4)
         knobX = sliderRect.left + int(((pixelSize - minPx) / (maxPx-minPx)) * sliderRect.width)
-        pygame.draw.circle(screen, (255, 255, 255), (knobX, sliderRect.centery), 12)
+        pygame.draw.circle(screen, (255, 255, 255), (knobX, sliderRect.centery), 10)
         label = font.render(f"pixel size: {pixelSize}", True, (220, 220, 220))
         screen.blit(label, (sliderRect.left, sliderRect.top - 45))
 
