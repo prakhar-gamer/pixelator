@@ -3,6 +3,16 @@ from PIL import Image
 import pygame
 
 
+def loadFiles():
+    newItems = []
+    y = 40
+    for item in directory.iterdir():
+        text = font.render(item.name, True, (220, 220, 220))
+        rect = text.get_rect(topleft=(40, y))
+        newItems.append((item,text, rect))
+        y += 40
+    return newItems
+
 #live pixel preview
 def makePixelPreview(pilImg, pixelSize):
     smallW = max(1, pilImg.width // pixelSize)
@@ -17,8 +27,9 @@ def makePixelPreview(pilImg, pixelSize):
 def pixelateExportFilter(inputFilePath, outputFilePath, pixel_size):
     img = Image.open(inputFilePath)
 
-    smallW = max(1, img.width // pixel_size)
-    smallH = max(1, img.height // pixel_size)
+    scale = max(1, img.width / 300, img.height / 250)
+    smallW = max(1, int(img.width // (pixel_size * scale)))
+    smallH = max(1, int(img.height // (pixel_size*scale)))
 
     smallImg = img.resize((smallW, smallH), resample = Image.Resampling.BILINEAR)
 
@@ -38,7 +49,7 @@ pygame.display.set_caption("pixelator")
 
 
 directory = Path(__file__).parent
-items = []
+items = loadFiles()
 y = 40
 selectedItem = None
 previewItem = None
@@ -53,15 +64,15 @@ baseImg = None
 pixelPreview = None
 
 sliderRect = pygame.Rect(40, 590, 288, 8)
-exportBtn = pygame.Rect(0, 0, 160, 44)
-exportBtn.bottomright = (WIDTH - 20, HIEGHT - 20)
 
-#sets up file display
-for item in directory.iterdir():
-    text = font.render(item.name, True, (220, 220, 220))
-    rect = text.get_rect(topleft=(40, y))
-    items.append((item, text, rect))
-    y += 40
+
+exportBtn = pygame.Rect(0, 0, 160, 44)
+exportText = font.render("export", True, (255, 255, 255))
+exportedText = font.render("exported!", True, (255, 255, 255))
+exportBtn.bottomright = (WIDTH - 20, HIEGHT - 20)
+exported = False
+
+
 
 listArea = pygame.Rect(20, 20, WIDTH - 4, 260)
 scrollY = 0
@@ -76,6 +87,12 @@ while running:
         if event.type == pygame.MOUSEBUTTONDOWN and previewItem is not None:
             if sliderRect.inflate(0, 24).collidepoint(event.pos):
                 draggable = True
+            elif exportBtn.collidepoint(event.pos):
+                outputPath = selectedItem.parent / f"{selectedItem.stem}_pixel.png"
+                pixelateExportFilter(selectedItem, outputPath, pixelSize)
+                items = loadFiles()
+                exported = True
+                
 
         if event.type == pygame.MOUSEBUTTONUP:
             draggable = False
@@ -85,6 +102,7 @@ while running:
             for item, text, rect in items:
                 if rect.move(0, scrollY).collidepoint(event.pos):
                     selectedItem = item
+                    exported = False
                     #displays the image
                     if item.suffix.lower() == ".png":
                         baseImg = Image.open(item).convert("RGB")
@@ -111,6 +129,7 @@ while running:
         newSize = int(minPx + ratio * (maxPx - minPx))
         if newSize != pixelSize:
             pixelSize = newSize
+            exported = False
             if baseImg is not None:
                 pixelPreview = makePixelPreview(baseImg, pixelSize)
 
@@ -126,6 +145,7 @@ while running:
             pygame.draw.rect(screen, (70, 110, 180), shiftedRect.inflate(16, 8), border_radius = 5)
         screen.blit(text, shiftedRect)
     screen.set_clip(None)
+
     if previewItem is not None:
         screen.blit(previewItem, (40, listArea.bottom + 20))
         screen.blit(pixelPreview, (380, listArea.bottom + 20))
@@ -136,6 +156,13 @@ while running:
         pygame.draw.circle(screen, (255, 255, 255), (knobX, sliderRect.centery), 10)
         label = font.render(f"pixel size: {pixelSize}", True, (220, 220, 220))
         screen.blit(label, (sliderRect.left, sliderRect.top - 45))
+
+        # renders the export button
+        btnColor = (80, 110, 160) if exported else (60, 150, 90)
+        btnText = exportedText if exported else exportText
+        pygame.draw.rect(screen, btnColor, exportBtn, border_radius=8)
+        textRect = btnText.get_rect(center=exportBtn.center)
+        screen.blit(btnText, textRect)
 
     
     pygame.display.flip()
