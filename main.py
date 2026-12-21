@@ -1,6 +1,7 @@
 from pathlib import Path
 from PIL import Image
 import pygame
+import sys
 
 
 def loadFiles():
@@ -48,7 +49,12 @@ sample = font.render("hello world, this is a very awesome app", True, (220, 220,
 pygame.display.set_caption("pixelator")
 
 
-directory = Path(__file__).parent
+
+if getattr(sys, "frozen", False):
+    directory = Path(sys.executable).parent
+else:
+    directory = Path(__file__).parent
+
 items = loadFiles()
 y = 40
 selectedItem = None
