@@ -1,0 +1,27 @@
+name: Build
+on: workflow_dispatch
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pygame pillow pyinstaller
+      - if: runner.os == 'macOS'
+        run: |
+          pyinstaller --windowed --name Pixelator main.py
+          hdiutil create -volname Pixelator -srcfolder dist/Pixelator.app -ov -format UDZO Pixelator-macOS.dmg
+      - if: runner.os == 'Windows'
+        run: pyinstaller --windowed --onefile --name Pixelator-windows main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pixelator-${{ runner.os }}
+          path: |
+            Pixelator-macOS.dmg
+            dist/Pixelator-windows.exe
+          if-no-files-found: ignore
